@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English V1 to V2 Converter</title>
+    <!-- Stil ve ikon kütüphaneleri -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="glass-effect w-full max-w-md p-8 relative overflow-hidden">
+        
+        <!-- Uygulama Başlığı -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full mb-4 shadow-inner">
+                <i data-lucide="book-open" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Verb Converter</h1>
+            <p class="text-gray-500 text-sm mt-1">İngilizce Fiil Dönüştürücü (V1 &#8594; V2)</p>
+        </div>
+
+        <!-- Giriş Alanı -->
+        <div class="mb-6 relative">
+            <label class="block text-gray-700 text-sm font-bold mb-2 ml-1" for="verbInput">
+                Fiil Giriniz (V1)
+            </label>
+            <div class="relative">
+                <input type="text" id="verbInput" 
+                    class="w-full px-4 py-4 rounded-xl border-2 border-indigo-100 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-200 transition-all text-lg text-gray-700 placeholder-gray-400 pl-12"
+                    placeholder="Örn: go, play, study...">
+                <div class="absolute left-4 top-1/2 transform -translate-y-1/2 text-indigo-400">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dönüştürme Butonu -->
+        <button onclick="convertVerb()" 
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200 flex items-center justify-center gap-2">
+            <span>Çevir / Convert</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Sonuç Paneli -->
+        <div id="resultContainer" class="hidden mt-8 animate-fade-in">
+            <div class="bg-indigo-50 rounded-xl p-6 border border-indigo-100">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">Sonuç</span>
+                    <span id="verbTypeBadge" class="px-2 py-1 text-xs font-bold rounded text-white bg-gray-400">TÜR</span>
+                </div>
+                
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="text-gray-500 text-xl font-medium" id="v1Display">word</div>
+                    <i data-lucide="arrow-right" class="w-6 h-6 text-indigo-400"></i>
+                    <div class="text-indigo-700 text-4xl font-bold" id="v2Display">worded</div>
+                </div>
+
+                <!-- Kural Açıklama Kutusu -->
+                <div class="bg-white rounded-lg p-3 text-sm text-gray-600 border-l-4 border-indigo-400 shadow-sm">
+                    <div class="flex gap-2">
+                        <i data-lucide="info" class="w-5 h-5 text-indigo-500 flex-shrink-0"></i>
+                        <span id="ruleExplanation">Kural açıklaması burada yer alacak.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alt Bilgi (Geliştirici ve Telif Hakkı) -->
+        <div class="mt-8 text-center border-t border-gray-100 pt-4">
+            <p class="text-sm font-semibold text-indigo-600 tracking-wide">
+                © Ali Ensar tarafından geliştirildi
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Lucide ikonlarını başlatır
+        lucide.createIcons();
+
+        // Öğretmen isteği üzerine fotokopide verilen kelimeler dışındakiler çıkartıldı
+        const irregularVerbs = {
+            "be": "was/were", "become": "became", "begin": "began", "break": "broke", "buy": "bought",
+            "catch": "caught", "come": "came", "cut": "cut", "draw": "drew", "drink": "drank",
+            "drive": "drove", "do": "did", "eat": "ate", "fall": "fell", "find": "found",
+            "forget": "forgot", "fly": "flew", "get": "got", "give": "gave", "grow": "grew",
+            "go": "went", "have": "had", "hear": "heard", "know": "knew", "learn": "learnt",
+            "leave": "left", "lose": "lost", "make": "made", "put": "put", "read": "read",
+            "ride": "rode", "run": "ran", "say": "said", "send": "sent", "sell": "sold",
+            "see": "saw", "sing": "sang", "sit": "sat", "sleep": "slept", "speak": "spoke",
+            "spend": "spent", "steal": "stole", "swim": "swam", "take": "took", "teach": "taught",
+            "understand": "understood", "write": "wrote", "wake": "woke", "wear": "wore", "win": "won"
+        };
+
+        // Son harfi çiftlenen fiiller için kontrol listesi
+        const doubleConsonants = ["stop", "plan", "hop", "rob", "beg", "fit", "drag", "drop", "step", "shop", "chat", "clap", "hug", "jog", "skip", "slip", "zip", "ban"];
+
+        // Ana dönüştürme fonksiyonu
+        function convertVerb() {
+            // HTML elementlerini değişkenlere atıyoruz
+            const inputEl = document.getElementById('verbInput');
+            const resultContainer = document.getElementById('resultContainer');
+            const v1Display = document.getElementById('v1Display');
+            const v2Display = document.getElementById('v2Display');
+            const ruleExplanation = document.getElementById('ruleExplanation');
+            const badge = document.getElementById('verbTypeBadge');
+
+            // Kullanıcının girdiği kelimeyi alıp temizliyoruz (küçük harfe çevir ve boşlukları sil)
+            let word = inputEl.value.trim().toLowerCase();
+
+            // Giriş kontrolü
+            if (!word) {
+                return;
+            }
+
+            // Arayüzü görünür yapma ve animasyon tetikleme işlemi
+            resultContainer.classList.remove('hidden');
+            resultContainer.classList.remove('animate-fade-in');
+            void resultContainer.offsetWidth; // Tarayıcıyı yenilemeye zorlayarak animasyonu tekrar başlatır
+            resultContainer.classList.add('animate-fade-in');
+
+            v1Display.textContent = word;
+
+            // 1. ADIM: Kelimenin düzensiz fiiller listesinde olup olmadığını kontrol etme
+            if (irregularVerbs[word]) {
+                v2Display.textContent = irregularVerbs[word];
+                badge.textContent = "IRREGULAR";
+                badge.className = "px-2 py-1 text-xs font-bold rounded text-white bg-red-500 shadow";
+                ruleExplanation.innerHTML = `<strong>${word}</strong> bir <span class="text-red-600 font-bold">düzensiz</span> fiildir. İkinci hali özeldir.`;
+                return;
+            }
+
+            // 2. ADIM: Düzenli fiil kurallarını uygulama
+            badge.textContent = "REGULAR";
+            badge.className = "px-2 py-1 text-xs font-bold rounded text-white bg-green-500 shadow";
+
+            // Eğer kelime 'e' ile bitiyorsa sadece 'd' ekler
+            if (word.endsWith('e')) {
+                v2Display.textContent = word + 'd';
+                ruleExplanation.innerHTML = `Kelime <strong>'e'</strong> harfi ile bittiği için sonuna sadece <strong>'-d'</strong> eklendi.`;
+            }
+            // Eğer 'y' ile bitiyorsa ve bir önceki harf sessizse 'y' düşer 'ied' gelir
+            else if (word.endsWith('y') && !isVowel(word.charAt(word.length - 2))) {
+                v2Display.textContent = word.slice(0, -1) + 'ied';
+                ruleExplanation.innerHTML = `Kelime <strong>'y'</strong> ile bitiyor ve öncesinde sessiz harf var. 'y' düştü, <strong>'-ied'</strong> eklendi.`;
+            }
+            // Kısa fiillerde son harf çiftleme kontrolü
+            else if (doubleConsonants.includes(word)) {
+                let lastChar = word.charAt(word.length - 1);
+                v2Display.textContent = word + lastChar + 'ed';
+                ruleExplanation.innerHTML = `Kısa ve vurgulu bir fiil olduğu için son harf <strong>(${lastChar.toUpperCase()})</strong> çiftlendi ve <strong>'-ed'</strong> eklendi.`;
+            }
+            // Diğer tüm standart düzenli fiil durumları
+            else {
+                v2Display.textContent = word + 'ed';
+                ruleExplanation.innerHTML = `Bu standart bir düzenli fiildir. Sonuna <strong>'-ed'</strong> takısı eklendi.`;
+            }
+        }
+
+        // Bir karakterin sesli harf olup olmadığını kontrol eden yardımcı fonksiyon
+        function isVowel(char) {
+            return ['a', 'e', 'i', 'o', 'u'].includes(char);
+        }
+
+        // Klavyeden Enter tuşuna basıldığında işlemi başlatır
+        document.getElementById("verbInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                convertVerb();
+            }
+        });
+
+    </script>
+</body>
+</html>
